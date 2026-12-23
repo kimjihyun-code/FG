@@ -192,7 +192,7 @@ const BOSS_TALK = [
 // 이긴 다음 대사
 const WIN_TALK = [
   { who: "마왕", face: "demonHurt", text: "말도 안 돼……\n내가 지다니." },
-  { who: "운터", face: "hero", text: "ㅇㅅㅇ" }
+  { who: "운터", face: "hero", text: "ㅇㅅㅇ", dots: true }
 ];
 // 체력이 절반 남았을 때 마왕 머리 위 말풍선에 나오는 말
 const HURT_TEXT = "크아아악!!";
@@ -366,13 +366,16 @@ function openTalk(lines = TALK, then = enterCastle) {
   state = "talk"; held.clear(); dir = 0; line = 0; talkAt = performance.now();
   $("hud").hidden = true; $("talk").hidden = false; showLine(550); appearSound(); $("next").focus({ preventScroll: true });
 }
+// 글꼴로는 얇게 깨져 보여서 도트로 직접 그리는 글자 (대사에 dots: true를 붙이면 써요)
+const DOTS = { "ㅇ": ["..####..", ".######.", "##....##", "##....##", "##....##", "##....##", ".######.", "..####.."], "ㅅ": ["...##...", "...##...", "..####..", "..####..", ".##..##.", ".##..##.", "##....##", "##....##"] };
+const dotText = t => [...t].map(c => DOTS[c] ? `<svg role="img" aria-label="${c}" width="24" height="24" viewBox="0 0 8 8" shape-rendering="crispEdges" fill="currentColor" style="margin:4px 5px 0 0;vertical-align:top">${DOTS[c].flatMap((l, y) => [...l.matchAll(/#+/g)].map(m => `<path d="M${m.index} ${y}h${m[0].length}v1h-${m[0].length}z"/>`)).join("")}</svg>` : c).join("");
 function showLine(wait = 0) {
   const l = script[line], demon = l.face !== "hero", still = matchMedia("(prefers-reduced-motion:reduce)").matches;
   $("who").textContent = l.who; $("talk").dataset.side = demon ? "demon" : "hero";
   if (demon) paintFace($("demonface"), ASSETS[l.face].img, 3);
   $("say").textContent = l.text; typed = still ? l.text.length : 0; clearInterval(typer);
   const paint = () => { // 안 나온 글자도 자리는 차지해서 줄이 흔들리지 않아요
-    const a = document.createElement("span"), b = document.createElement("span"); a.textContent = l.text.slice(0, typed); b.textContent = l.text.slice(typed); b.style.opacity = 0;
+    const a = document.createElement("span"), b = document.createElement("span"); a.textContent = l.text.slice(0, typed); b.textContent = l.text.slice(typed); b.style.opacity = 0; if (l.dots) { a.innerHTML = dotText(a.textContent); b.innerHTML = dotText(b.textContent) }
     $("say").replaceChildren(a, b); $("more").style.visibility = typed >= l.text.length ? "visible" : "hidden" };
   paint();
   const type = () => { if (typed >= l.text.length) return clearInterval(typer); const ch = l.text[typed++]; if (typed % 2 && /\S/.test(ch)) talkSound(demon); paint() };
