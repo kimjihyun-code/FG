@@ -33,6 +33,9 @@ p{margin:0 0 12px}.big{font-size:44px;line-height:1.1;font-weight:700;margin:0 0
 #quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:8px}
 #quick button{margin:0;padding:6px 4px;color:#fff3d6;background:#4b2a63;box-shadow:inset 0 0 0 2px #b98ae0}
 #quick button:hover{background:#321a45}
+#test{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+#test span{grid-column:1/-1;font-size:13px;margin-bottom:-4px}
+#test button{margin:0;padding:4px 6px;font-size:13px;min-height:44px;background:none;color:inherit;border:2px dashed #7d5a34}
 #shop{border-top:4px solid var(--ink);margin-top:8px;padding-top:10px}
 #shop p{margin:0 0 8px;font-size:14px}
 #buy{width:100%;margin:0;padding:6px 10px;background:#ffe07a}
@@ -133,6 +136,7 @@ button,#score,#bag{white-space:nowrap}
 <div id="quick" hidden></div>
 <button id="go" hidden></button> <button id="home" hidden>난이도 고르기</button>
 <div id="shop" hidden><p id="wallet"></p><button id="buy"></button></div>
+<div id="test" hidden><span>연출 확인용</span><button data-from="1">마왕성</button><button data-from="2">마왕전</button></div>
 <p class="small" id="foot">PC는 ← → 키, 폰은 화면 좌우 누르기<br>비공식 팬게임</p>
 </div></section></main>
 <script>
@@ -154,8 +158,12 @@ const ASSETS = {
   crack:  { src: "", w: 34, h: 12 },        // 한 번 밟으면 부서지는 발판
   spring: { src: "", w: 34, h: 12 },        // 점프 강화 블록
   star:   { src: "", w: 10, h: 10 },       // 코인
+  wing:   { src: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABcAAAANCAYAAABCZ/VdAAAAwElEQVR4XmNkgAJtBYP/MPbVBxcYYWxiAU79IAlkgKyQGIBTP7oEDIDECVkCU4MNgORYcLnsyv3zYCkdRUNwcCEHFcxSmBqcAKTw2K0PWG3HFlS4fIoMQObBfQ2zAJ8lMMX4DAfpRzEYObXg00iM4ejxxIQcXgTDkABA148SocdvfwRrt1TlJ2QOBoDpRQZww0GpIdXNAZ6RSPGFjqIh3Ey8GRBbuKOnd2LUgADWdI7Ni+iAGDVYyxB0l2LzKjFqABC4cgpvLvYaAAAAAElFTkSuQmCC", w: 23, h: 13 },   // 날개 아이템 (접힌 모습)
+  wingUp:   { src: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAQCAYAAAAFzx/vAAAA4ElEQVR4XmNkgAJtBYP/MPbVBxcYYWxKAE4zQRLIAFkhuQCnmegSMAASJ8dimD5sACTHgssHV+6fB0vpKBqCg5pQMMMcB9OHC+C0EAYIWUysRTAAtvD47Y8Mlqr8eKML3WJ0BxECIDvgAOTKY7c+gDG1AcxcWEjAkz9yAiEUD8QCHUVDuFKMNIArtVIDIHuGCdm1KOFMJYDXTGrGJXrcwQBGEUaNuMQbd9gANeITVymFM+PDwh5b/oT5AFtqJpQOcNYKMBfO3nUAHgipbg5gNiyJE6MGHRCshoiptohRAwMAGWf4mk02FBMAAAAASUVORK5CYII=", w: 28, h: 16 },   // 나는 동안 등 뒤 날개
   bg:     { src: "", w: 180, h: 390 }      // 배경
 };
+// ===== 확인용 버튼 ===== false로 바꾸면 메뉴에서 사라져요 (확인용으로 하면 점수와 코인은 저장되지 않아요)
+const TEST_BUTTON = true;
 // ===== 2. 난이도 조절하는 곳 =====
 const RULES = { gravity: 620, jump: 330, springJump: 540, speed: 150, starScore: 10, goal: 1699, castle: 1000, revivePrice: 30, reviveMax: 3 }; // goal: 이 점수가 되면 성공, castle: 이 점수부터 마왕성, revivePrice: 부활 아이템 가격(코인), reviveMax: 최대 보유 개수
 
@@ -165,6 +173,8 @@ const LEVELS = {
   normal: { name: "보통",   note: "왕국의 기사", tempo: 1.1,  gapStart: 44, gapMax: 74, hardAt: 5000, wide: -5, shrink: 10, move: .36, crack: .33 },
   hard:   { name: "어려움", note: "전설의 용사", tempo: 1.25,gapStart: 50, gapMax: 78, hardAt: 3000, wide: -9, shrink: 11, move: .45, crack: .4 }
 };
+// 날개: time 나는 시간(초), speed 나는 속도, first 처음 나오는 높이, every 그다음부터 나오는 간격 (높이 10 = 1점)
+const WING = { time: 2, speed: 380, first: [900, 1500], every: { easy: [2400, 3200], normal: [3300, 4300], hard: [4600, 6000] } };
 // ===== 마왕성 입장 대사 고치는 곳 =====
 // who: 이름표, face: 나올 그림(demonSmile 웃음 / demonFlat 무표정 / demonHurt 다친 얼굴 / hero 운터), text: 대사 (줄은 \n으로 나눠요)
 const TALK = [
@@ -218,10 +228,11 @@ const rawScore = () => Math.floor(height() / 10) + picked * RULES.starScore;
 const score = () => finish === null || cleared ? rawScore() : reached ? RULES.goal : Math.min(rawScore(), RULES.goal - 1); // 도착하는 순간 딱 1699
 let fx = [], flash = 0, zoom = 1, bars = 0; // 충격파, 번쩍임, 확대, 위아래 검은 띠
 let reached = false, boss = null, ended = false, resume = "play", scene = 0, shake = 0;
+let wings = [], fly = 0, nextWing = 0; // 날개: 떠 있는 아이템, 남은 비행 시간, 다음에 나올 높이
 let finish = null, arriveT = 0; // finish: 왕좌의 방 바닥 높이
 
 function reset() {
-  cam = 0; picked = 0; cleared = false; bubble = 0; gate = null; entered = false; quick = false; finish = null; reached = ended = false; boss = null; resume = "play"; $("pause").hidden = false; $("bossbar").hidden = $("caption").hidden = $("bossname").hidden = true; fx = []; flash = 0; zoom = 1; bars = 0; showBag(); bits = []; stars = [];
+  cam = 0; picked = 0; cleared = false; bubble = 0; gate = null; entered = false; testing = quick = false; finish = null; reached = ended = false; boss = null; resume = "play"; $("pause").hidden = false; $("bossbar").hidden = $("caption").hidden = $("bossname").hidden = true; fx = []; flash = 0; zoom = 1; bars = 0; showBag(); bits = []; stars = []; wings = []; fly = 0; nextWing = rnd(...WING.first);
   hero = { x: 90, y: H - 30, vx: 0, vy: -RULES.jump, face: 1, squash: 0 };
   plats = [{ x: 0, y: H - 30, w: W, type: "normal", ground: true }];
   top_ = H - 30; fill();
@@ -270,7 +281,9 @@ function fill() {
     top_ -= rnd(g * .8, g);
     const r = Math.random(), type = r < (.08 + d * L.move) * C.traps ? "move" : r < (.14 + d * (L.move + L.crack)) * C.traps ? "crack" : "normal";
     const w = Math.round(ASSETS[type].w + L.wide - L.shrink * d + C.wide), p = { x: rnd(2, W - w - 2), y: top_, w, type, v: rnd(25, 35 + 40 * d) * C.speed * (Math.random() < .5 ? -1 : 1) };
-    if (type === "normal" && Math.random() < C.slime) p.spring = true;
+    const up = H - top_, pt = up / 10 + picked * RULES.starScore, near = g => pt > g - 110 && pt < g + 10; // 마왕성 문과 도착지 바로 앞에서는 안 나와요
+    if (up > nextWing && type === "normal" && !near(RULES.castle) && !near(RULES.goal)) { wings.push({ x: p.x + w / 2, y: top_ - 20, p }); nextWing = up + rnd(...WING.every[lv]) }
+    else if (type === "normal" && Math.random() < C.slime) p.spring = true;
     else if (Math.random() < .22) stars.push({ x: p.x + w / 2, y: top_ - 18, p });
     plats.push(p);
   }
@@ -302,6 +315,7 @@ function coinSound(c = ac, t = c ? c.currentTime : 0) {
   tone(c, t, 784 * k, 784 * k, .28, .12); tone(c, t + .07, 1175 * k, 1175 * k, .3, .28);
 }
 function reviveSound(c = ac, t = c ? c.currentTime : 0) { if (c && soundOn) [523, 659, 784].forEach((f, i) => tone(c, t + i * .09, f, f, .26, .24)) }
+function wingSound(c = ac, t = c ? c.currentTime : 0) { if (c && soundOn) { tone(c, t, 392, 1047, .24, .4); tone(c, t + .1, 587, 1568, .12, .4); puff(c, t, 1400, .35, .4) } } // 슈웅
 function castleSound(c = ac, t = c ? c.currentTime : 0) { if (c && soundOn) { tone(c, t, 147, 98, .5, .7); tone(c, t + .25, 110, 73, .45, .9) } } // 낮고 묵직한 "두웅"
 // 대사 소리: 마왕은 낮게 "도도도", 운터는 높게 "삐비빅" (폰 스피커에서도 들리는 높이)
 function talkSound(demon, c = ac, t = c ? c.currentTime : 0) { if (c && soundOn) { const f = (demon ? 330 : 660) * rnd(.94, 1.06); tone(c, t, f, f * .88, .3, .055); tone(c, t, f * 2, f * 1.8, .09, .04) } }
@@ -339,7 +353,7 @@ function buy() {
   $("menu").hidden = true; $("hud").hidden = false; $("buy").blur(); boss ? knockedOut() : fall();
 }
 // 마왕성: 1000점이 되면 바로 위에 성문이 나타나고, 지나가면 성 안으로 들어가요
-let opened = false, gate = null, entered = false, toastId = 0;
+let opened = false, testing = false, gate = null, entered = false, toastId = 0;
 function toast(msg, ms) { $("toast").textContent = msg; $("toast").hidden = false; clearTimeout(toastId); toastId = setTimeout(() => $("toast").hidden = true, ms) }
 function checkCastle() {
   if (gate === null && score() >= RULES.castle) gate = cam - 40;
@@ -383,14 +397,14 @@ function closeTalk() {
 function enterCastle() {
   // 다시 시작할 때 바로 떨어지지 않게 발밑에 발판을 놓고 점프부터 시작해요
   const x = Math.min(W - 58, Math.max(2, hero.x - 28)); plats.push({ x, y: hero.y + 4, w: 56, type: "normal", v: 0 });
-  hero.vx = 0; hero.vy = -RULES.jump; held.clear(); dir = 0; state = "play"; opened ? toast("마왕성 바로가기 해금!", 2200) : toast("마왕성에 들어왔다…", 1500);
+  fly = 0; hero.vx = 0; hero.vy = -RULES.jump; held.clear(); dir = 0; state = "play"; opened ? toast("마왕성 바로가기 해금!", 2200) : toast("마왕성에 들어왔다…", 1500);
 }
 // 그림만 그대로 보여줘요 (k: 도트를 또렷하게 키우는 배수)
 function paintFace(c, img, k) { c.width = img.naturalWidth * k; c.height = img.naturalHeight * k; const g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, c.width, c.height) }
 // 떨어졌을 때: 부활 아이템이 있으면 비눗방울에 싸여 다시 튀어 올라요. 밑에는 슬라임 블록을 하나 깔아줘요.
 function fall() {
   if (!revives) return die();
-  revives--; bubble = 1.6; saveBag(); reviveSound();
+  if (!testing) revives--; bubble = 1.6; saveBag(); reviveSound();
   hero.x = Math.min(W - 24, Math.max(24, hero.x)); hero.y = cam + H; hero.vy = -Math.sqrt(2 * RULES.gravity * H * .5); // 화면이 따라 올라가지 않는 높이까지만
   plats.push({ x: Math.min(W - 62, Math.max(2, hero.x - 30)), y: cam + H - 14, w: 60, type: "normal", spring: true, wob: 1, v: 0 });
   burst(hero.x, cam + H - 6, "#b4eaf6"); burst(hero.x, cam + H - 6, "#fff");
@@ -399,12 +413,26 @@ function fall() {
 
 function burst(x, y, c) { for (let i = 0; i < 8; i++) bits.push({ x, y, vx: rnd(-60, 60), vy: rnd(-90, 10), t: .5, c }) }
 
+// 날개를 다 쓰면 발밑에 넓은 발판을 놓아줘요
+function land() {
+  fly = 0; hero.vy = -RULES.jump;
+  if (finish !== null && hero.y < finish + 60) return; // 도착지에서는 바닥에 바로 내려요
+  const p = { x: Math.min(W - 66, Math.max(2, hero.x - 32)), y: hero.y + 2, w: 64, type: "normal", v: 0 }, clash = q => !q.finish && Math.abs(q.y - p.y) < 22 && q.x < p.x + p.w && q.x + q.w > p.x;
+  stars = stars.filter(s => !clash(s.p)); wings = wings.filter(s => !clash(s.p)); plats = plats.filter(q => !clash(q)); plats.push(p);
+  burst(hero.x, p.y, "#fff");
+}
+let feather = 0;
 function step(dt) {
   const h = hero, old = h.y;
   h.vx += (dir * RULES.speed - h.vx) * Math.min(1, dt * 14);
   if (dir) h.face = dir;
   h.x = (h.x + h.vx * dt + W) % W;
-  h.vy += RULES.gravity * dt; h.y += h.vy * dt; h.squash = Math.max(0, h.squash - dt * 6);
+  if (fly) {
+    fly = Math.max(0, fly - dt); h.vy = -WING.speed;
+    if ((feather -= dt) < 0) { feather = .06; bits.push({ x: h.x + rnd(-9, 9), y: h.y, vx: rnd(-18, 18), vy: rnd(10, 50), t: .45, c: Math.random() < .5 ? "#fff" : "#dcebfa" }) }
+    if (!fly || (finish !== null && h.y < finish - 20)) land();
+  } else h.vy += RULES.gravity * dt;
+  h.y += h.vy * dt; h.squash = Math.max(0, h.squash - dt * 6);
   for (const p of plats) {
     if (p.type === "move") { p.x += p.v * dt; if (p.x < 0) { p.x = 0; p.v = Math.abs(p.v) } if (p.x > W - p.w) { p.x = W - p.w; p.v = -Math.abs(p.v) } }
     if (p.wob) p.wob = Math.max(0, p.wob - dt * 1.6);
@@ -422,12 +450,13 @@ function step(dt) {
   }
   for (const s of stars) {
     s.x = s.p.x + s.p.w / 2;
-    if (Math.abs(s.x - h.x) < 14 && s.y > h.y - 32 && s.y < h.y + 5) { s.got = true; picked++; coins++; saveBag(); coinSound(); burst(s.x, s.y, "#ffd84a") }
+    if (Math.abs(s.x - h.x) < 14 && s.y > h.y - 32 && s.y < h.y + 5) { s.got = true; picked++; if (!testing) { coins++; saveBag() } coinSound(); burst(s.x, s.y, "#ffd84a") }
   }
+  for (const s of wings) if (Math.abs(s.x - h.x) < 17 && s.y > h.y - 36 && s.y < h.y + 8) { s.got = true; fly = WING.time; h.squash = 1; wingSound(); burst(s.x, s.y, "#fff"); burst(s.x, s.y, "#ffd84a"); toast("날개! 슈웅~", 1100) }
   moveBits(dt); bubble = Math.max(0, bubble - dt);
   cam = Math.min(cam, h.y - H * .45);
   const low = cam + H + 20;
-  plats = plats.filter(p => p.y < low); stars = stars.filter(s => !s.got && s.y < low);
+  plats = plats.filter(p => p.y < low); stars = stars.filter(s => !s.got && s.y < low); wings = wings.filter(s => !s.got && s.y < low);
   fill();
   checkCastle(); if (state !== "play") return;
   if (h.y - 27 > cam + H) fall();
@@ -530,6 +559,10 @@ const DRAGON = [
 const dragonTex = (f, c) => make("dragon" + f + c, 26, 13, P => DRAGON[f].forEach((l, y) => [...l].forEach((q, x) => q === "#" && P(c, x, y))));
 // 모서리를 한 칸씩 깎은 네모 해와 달
 const chip = (P, c, x, y, s, k) => { P(c, x + k, y, s - k * 2, s); P(c, x, y + k, s, s - k * 2) };
+function drawFlap() { // 등 뒤에서 위아래로 살짝 움직이고, 끝나기 직전에는 깜빡여요
+  const t = performance.now(); if (fly < .6 && Math.floor(t / 80) % 2) return;
+  const a = ASSETS.wingUp, y = Math.floor(t / 150) % 2 ? -19 : -17; if (a.img && a.img.complete) ctx.drawImage(a.img, -a.w / 2, y, a.w, a.h);
+}
 const sunTex = () => make("sun", 45, 45, P => { chip(P, "rgba(255,246,196,.4)", 2, 2, 40, 5); chip(P, "#fff0ad", 8, 8, 28, 4); chip(P, "#ffdc7a", 12, 12, 20, 3) });
 const moonTex = () => make("moon", 31, 31, P => { chip(P, "#f3f0dc", 2, 2, 26, 4); P("#dcd6bd", 8, 8, 5, 5); P("#dcd6bd", 18, 15, 6, 6); P("#dcd6bd", 10, 21, 3, 3) });
 const cloudTex = n => make("cloud" + n, 70, 30, P => {
@@ -726,12 +759,16 @@ function draw() {
   for (const s of stars) { const a = ASSETS.star;
     if (a.img) ctx.drawImage(a.img, s.x - a.w / 2, s.y - a.h / 2, a.w, a.h);
     else { box("#152904", s.x - 2, s.y - 6, 4, 12); box("#152904", s.x - 6, s.y - 2, 12, 4); box("#152904", s.x - 4, s.y - 4, 8, 8); box("#ffd84a", s.x - 1, s.y - 5, 2, 10); box("#ffd84a", s.x - 5, s.y - 1, 10, 2); box("#ffd84a", s.x - 3, s.y - 3, 6, 6) } }
+  for (const s of wings) { const a = ASSETS.wing, y = Math.round(s.y - 7 + Math.sin(performance.now() / 260) * 2), x = Math.round(s.x);
+    ctx.globalAlpha = .35; box("#fff3b0", x - 14, y - 1, 28, 15); box("#fff3b0", x - 11, y - 4, 22, 21); ctx.globalAlpha = 1;
+    if (a.img && a.img.complete) ctx.drawImage(a.img, x - a.w / 2, y, a.w, a.h) }
   for (const b of bits) { const s = b.s || 3; box(b.c, b.x - s / 2, b.y - s / 2, s, s) };
   const q = hero.squash, a = hero.vx < -40 ? ASSETS.left : hero.vx > 40 ? ASSETS.right : ASSETS.hero; // 멈추면 정면
   if (boss && state !== "over" && state !== "dying") { bossRoom(); drawBoss() }
   if (state !== "dying" && !(state === "boss" && boss.safe && !bubble && Math.floor(performance.now() / 90) % 2)) for (const o of [-W, 0, W]) {
     if (hero.x + o < -20 || hero.x + o > W + 20) continue;
     ctx.save(); ctx.translate(hero.x + o, hero.y); ctx.scale(1 + q * .15, 1 - q * .15);
+    if (fly) drawFlap();
     if (a.img.complete) ctx.drawImage(a.img, -a.w / 2, -a.h, a.w, a.h);
     ctx.restore();
   }
@@ -747,17 +784,17 @@ function draw() {
   if (flash || bars > .02) { ctx.setTransform(k, 0, 0, k, 0, 0); if (flash) { ctx.globalAlpha = flash; box("#fff3e0", 0, 0, W, H); ctx.globalAlpha = 1 } if (bars > .02) { box("#0a030c", 0, 0, W, bars * H * .1); box("#0a030c", 0, H - bars * H * .1, W, H) } }
 }
 
-function panel(title, html, btn) { $("quick").hidden = $("levels").hidden = $("shop").hidden = true; $("go").hidden = $("home").hidden = false; $("title").textContent = title; $("msg").innerHTML = html; $("go").textContent = btn; $("menu").hidden = false; $("go").focus({ preventScroll: true }) }
+function panel(title, html, btn) { $("quick").hidden = $("levels").hidden = $("shop").hidden = $("test").hidden = true; $("go").hidden = $("home").hidden = false; $("title").textContent = title; $("msg").innerHTML = html; $("go").textContent = btn; $("menu").hidden = false; $("go").focus({ preventScroll: true }) }
 function menu() {
   state = "menu"; lv = "normal"; reset(); $("hud").hidden = true;
   panel("용사 운터의 모험", `탑을 올라 마왕을 무찌르세요.<br>점프는 자동, 좌우로만 움직여요.<br><b>${RULES.goal}점에서 마왕이 기다려요!</b>`, "");
-  $("go").hidden = $("home").hidden = true; $("levels").hidden = $("shop").hidden = false; showBag();
+  $("go").hidden = $("home").hidden = true; $("levels").hidden = $("shop").hidden = false; $("test").hidden = !TEST_BUTTON; showBag();
   $("levels").innerHTML = Object.entries(LEVELS).map(([l, v]) => { const n = getReach(l), s = getBest(l); return `<button data-lv="${l}"><em>${v.name}</em><span>${s ? `최고 ${s}점` : v.note}${n ? `<strong>${n > 1 ? "마왕전" : "마왕성"} 바로가기</strong>` : ""}</span></button>` }).join("") + (Object.keys(LEVELS).some(getReach) ? "" : '<p class="tip">마왕성에 도착하면 바로가기가 열려요.</p>');
 }
 $("levels").onclick = e => { const b = e.target.closest("button"); if (!b) return; lv = b.dataset.lv; best = getBest(lv); if (getReach(lv)) return pickStart(); state = "over"; start() };
 function start() { unlockAudio(); if (state !== "pause") reset(); state = resume; ended = false; held.clear(); dir = 0; $("menu").hidden = true; $("hud").hidden = false; $("go").blur() }
 function pause() { if (state !== "play" && state !== "boss") return; resume = state; state = "pause"; panel("잠시 휴식", "운터가 모닥불 곁에서 쉬어요.", "이어하기") }
-function saveBest(s) { if (s <= best) return false; best = s; try { localStorage.setItem(bestKey(lv), s) } catch {} return true }
+function saveBest(s) { if (testing || s <= best) return false; best = s; try { localStorage.setItem(bestKey(lv), s) } catch {} return true }
 // 도착: 방 왼쪽으로 비켜서면 마왕이 내려오고 대화가 시작돼요
 function arrive() {
   state = "arrive"; reached = true; arriveT = 0; opened = unlock(2); held.clear(); dir = 0; hero.vy = 0; bubble = 0; $("toast").hidden = true; $("pause").hidden = true; $("now").textContent = RULES.goal; stepSound("normal"); goalSound();
@@ -820,7 +857,7 @@ function hurtHero(side) {
 }
 function knockedOut() { // 체력이 다 떨어졌을 때: 부활이 있으면 그 자리에서 다시 싸워요
   if (!revives) { boss.hearts = 0; boss.shots = []; $("bossbar").hidden = true; return die() }
-  revives--; saveBag(); boss.hearts = 3; boss.safe = 2.5; boss.shots = []; boss.atk = BOSS[lv].every; bubble = 1.6; hero.y = finish; hero.vy = -RULES.jump; $("bossbar").hidden = false; reviveSound(); showBoss(); toast("다시 일어났다!", 1000);
+  if (!testing) revives--; saveBag(); boss.hearts = 3; boss.safe = 2.5; boss.shots = []; boss.atk = BOSS[lv].every; bubble = 1.6; hero.y = finish; hero.vy = -RULES.jump; $("bossbar").hidden = false; reviveSound(); showBoss(); toast("다시 일어났다!", 1000);
 }
 // 마지막 한 방: 1.7초 동안 슬로우 모션 + 확대 → 폭발 → 마왕이 비틀거리다 대화로
 const SLOW = { time: 1.7, speed: .08, zoom: 1.65 }; // 길이(초), 느려지는 정도, 확대
@@ -853,18 +890,19 @@ const getReach = l => { // 바로가기가 생기기 전에 이미 가본 기록
   const s = getBest(l), old = s >= RULES.goal ? 2 : s >= RULES.castle ? 1 : 0; let n = reachMem[l] || 0;
   try { n = Math.max(n, +localStorage.getItem(reachKey(l)) || 0) } catch {} return Math.max(n, old);
 };
-function unlock(n) { if (getReach(lv) >= n) return false; reachMem[lv] = n; try { localStorage.setItem(reachKey(lv), n) } catch {} return true }
+function unlock(n) { if (testing || getReach(lv) >= n) return false; reachMem[lv] = n; try { localStorage.setItem(reachKey(lv), n) } catch {} return true }
 function showQuick() {
   const n = getReach(lv); $("quick").hidden = !n;
   $("quick").innerHTML = (n >= 1 ? '<button data-from="1">마왕성부터</button>' : "") + (n >= 2 ? '<button data-from="2">마왕전부터</button>' : "");
 }
 $("quick").onclick = e => { const b = e.target.closest("button"); if (b && getReach(lv) >= +b.dataset.from) startFrom(+b.dataset.from) };
+$("test").onclick = e => { const b = e.target.closest("button"); if (b) { lv = "normal"; best = getBest(lv); startFrom(+b.dataset.from, true) } };
 function pickStart() { state = "menu"; reset(); $("hud").hidden = true; panel(LEVELS[lv].name, "어디서부터 시작할까요?", "처음부터"); showQuick() }
 let quick = false; // 바로가기로 시작하면 이미 본 대화는 건너뛰어요
-function startFrom(n) {
-  state = "over"; start(); quick = true; stars = [];
+function startFrom(n, test = false) {
+  state = "over"; start(); quick = !test; testing = test; stars = []; wings = [];
   if (n === 1) {
-    cam = -RULES.castle * 10; top_ = cam + H * .8; plats = [{ x: 50, y: top_, w: 80, type: "normal", spring: true, wob: 1, v: 0 }]; gate = cam + H * .45; fill();
+    cam = -RULES.castle * 10; top_ = cam + H * .8; plats = [{ x: 50, y: top_, w: 80, type: "normal", spring: true, wob: 1, v: 0 }]; gate = cam + H * .45; nextWing = H - top_ + rnd(...WING.first); fill();
     hero.x = 90; hero.y = cam + H * .8; hero.vy = -RULES.springJump;
   } else {
     finish = H * .45 - RULES.goal * 10; top_ = finish; cam = finish - H * .765; gate = finish + 3000; entered = true; plats = [{ x: 0, y: finish, w: W, type: "normal", finish: true }];
