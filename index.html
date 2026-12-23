@@ -161,8 +161,8 @@ const ASSETS = {
   wingUp:   { src: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAQCAYAAAAFzx/vAAAA4ElEQVR4XmNkgAJtBYP/MPbVBxcYYWxKAE4zQRLIAFkhuQCnmegSMAASJ8dimD5sACTHgssHV+6fB0vpKBqCg5pQMMMcB9OHC+C0EAYIWUysRTAAtvD47Y8Mlqr8eKML3WJ0BxECIDvgAOTKY7c+gDG1AcxcWEjAkz9yAiEUD8QCHUVDuFKMNIArtVIDIHuGCdm1KOFMJYDXTGrGJXrcwQBGEUaNuMQbd9gANeITVymFM+PDwh5b/oT5AFtqJpQOcNYKMBfO3nUAHgipbg5gNiyJE6MGHRCshoiptohRAwMAGWf4mk02FBMAAAAASUVORK5CYII=", w: 28, h: 16 },   // 나는 동안 등 뒤 날개
   bg:     { src: "", w: 180, h: 390 }      // 배경
 };
-// ===== 확인용 버튼 ===== false로 바꾸면 메뉴에서 사라져요 (확인용으로 하면 점수와 코인은 저장되지 않아요)
-const TEST_BUTTON = true;
+// ===== 확인용 버튼 ===== 공유용 주소(hero-unter로 시작)에서는 안 보여요. 다른 곳에서도 없애려면 false로 바꿔요 (확인용으로 하면 점수와 코인은 저장되지 않아요)
+const TEST_BUTTON = !location.hostname.startsWith("hero-unter");
 // ===== 2. 난이도 조절하는 곳 =====
 const RULES = { gravity: 620, jump: 330, springJump: 540, speed: 150, starScore: 10, goal: 1699, castle: 1000, revivePrice: 30, reviveMax: 3 }; // goal: 이 점수가 되면 성공, castle: 이 점수부터 마왕성, revivePrice: 부활 아이템 가격(코인), reviveMax: 최대 보유 개수
 
